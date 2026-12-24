@@ -1,0 +1,24 @@
+# data & checkpoints
+data/
+datasets/
+checkpoints/
+runs/
+*.pth
+*.pt
+*.onnx
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# logs & editor
+*.log
+.idea/
+.vscode/
+.DS_Store
+
+# report build temp
+~$*.docx
