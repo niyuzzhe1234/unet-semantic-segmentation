@@ -2,6 +2,12 @@
 
 PASCAL VOC 2012（21 类）语义分割课程项目：自实现 U-Net 基线，并加入 **CBAM 注意力**、**ASPP 多尺度上下文** 与 **CE+Dice 联合损失**，配套 Gradio 可视化演示、完整消融实验与可复现实验脚本。
 
+> **评阅老师快速入口**
+> - 看报告：[实验报告 PDF](report/基于改进U-Net的多类别语义分割系统_实验报告.pdf)（25 页，另附 [Word](report/基于改进U-Net的多类别语义分割系统_实验报告.docx)）
+> - 看结果：[results/figures/](results/figures/) 实验图表、[results/eval/](results/eval/) 各组 mIoU/逐类 IoU/混淆矩阵
+> - 直接体验演示：下载 [Release v1.0](https://github.com/niyuzzhe1234/unet-semantic-segmentation/releases/tag/v1.0) 中的 `full_cedice_best.pth`，或 Windows 一键脚本 `powershell -ExecutionPolicy Bypass -File scripts\quick_demo.ps1`
+> - 复现实验：数据集（train/val parquet）和全部 5 组权重都已放在 [Release v1.0](https://github.com/niyuzzhe1234/unet-semantic-segmentation/releases/tag/v1.0)，按下方步骤下载即可，无需再去 HuggingFace
+
 ## 项目简介
 
 - **任务**：像素级多类别语义分割（21 类，含背景；255 为忽略边界）
@@ -32,15 +38,23 @@ pip install -r requirements.txt
 
 ## 数据准备
 
-1. 下载 PASCAL VOC 2012 segmentation 数据（本项目使用 HuggingFace 的 `nateraw/pascal-voc-2012` parquet，含 train/val 两个文件），放到 `data/voc_parquet/`：
+1. 下载 PASCAL VOC 2012 segmentation 数据（本项目使用 HuggingFace 的 `nateraw/pascal-voc-2012` parquet，含 train/val 两个文件），放到 `data/voc_parquet/`。**推荐直接从本项目 Release 下载**（已上传同样的两个文件，省去访问 HuggingFace）：
 
 ```bash
 mkdir -p data/voc_parquet
 curl -L -o data/voc_parquet/train-00000-of-00001.parquet \
+  https://github.com/niyuzzhe1234/unet-semantic-segmentation/releases/download/v1.0/train-00000-of-00001.parquet
+curl -L -o data/voc_parquet/val-00000-of-00001.parquet \
+  https://github.com/niyuzzhe1234/unet-semantic-segmentation/releases/download/v1.0/val-00000-of-00001.parquet
+```
+
+也可以从 HuggingFace 原地址下载（国内可把 `huggingface.co` 换成 `hf-mirror.com`）：
+
+```bash
+curl -L -o data/voc_parquet/train-00000-of-00001.parquet \
   https://huggingface.co/datasets/nateraw/pascal-voc-2012/resolve/main/data/train-00000-of-00001.parquet
 curl -L -o data/voc_parquet/val-00000-of-00001.parquet \
   https://huggingface.co/datasets/nateraw/pascal-voc-2012/resolve/main/data/val-00000-of-00001.parquet
-# 国内可把 huggingface.co 换成 hf-mirror.com
 ```
 
 2. 转换为图像/掩码目录：
@@ -96,6 +110,9 @@ python app.py --checkpoint runs/full_cedice/best.pth
 |---|---|---|---|
 | `full_cedice_best.pth` | ResNet34-U-Net + CBAM + ASPP，CE+Dice | 0.6364 | `runs/full_cedice/best.pth` |
 | `aspp_best.pth` | ResNet34-U-Net + ASPP，CE（最高） | 0.6434 | `runs/aspp/best.pth` |
+| `baseline_best.pth` | ResNet34-U-Net 基线，CE | 0.6376 | `runs/baseline/best.pth` |
+| `cbam_best.pth` | ResNet34-U-Net + CBAM，CE | 0.6325 | `runs/cbam/best.pth` |
+| `full_ce_best.pth` | ResNet34-U-Net + CBAM + ASPP，CE | 0.6313 | `runs/full_ce/best.pth` |
 
 ```bash
 mkdir -p runs/full_cedice
