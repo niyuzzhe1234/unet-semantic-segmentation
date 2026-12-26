@@ -351,7 +351,7 @@ def main():
     add_p(doc, "（五）训练配置。优化器为 AdamW，初始学习率 1e-3，权重衰减 1e-4，余弦退火 20 个 epoch；"
                "batch size 16，输入尺寸 256×256，AMP 混合精度；每个 epoch 在验证集（1449 张）上计算指标，并保存 mIoU 最高的权重。"
                "统一随机种子为 42，5 组实验除模型配置外其余超参数完全一致，保证对比公平。")
-    add_p(doc, "（六）实验结果。表 7.1 汇总了 5 组消融实验在验证集上的结果，图 7.1 为 mIoU 对比柱状图，图 7.2 为完整模型的逐类 IoU，"
+    add_p(doc, "（六）实验结果。表 7-1 汇总了 5 组消融实验在验证集上的结果，图 7.1 为 mIoU 对比柱状图，图 7.2 为完整模型的逐类 IoU，"
                "图 7.3 为完整模型的归一化混淆矩阵。")
     rows = []
     for n in RUN_NAMES:
@@ -360,9 +360,9 @@ def main():
         rows.append([RUN_LABELS[n], enc, cbam, aspp, loss,
                      "%.4f" % e["miou"], "%.4f" % e["miou_no_background"], "%.4f" % e["pixel_accuracy"]])
     add_table(doc, ["模型配置", "编码器", "CBAM", "ASPP", "损失", "mIoU", "mIoU(不含背景)", "像素准确率"], rows,
-              "表 7.1 消融实验结果（验证集）")
+              "表 7-1 消融实验结果（验证集）")
     add_image(doc, os.path.join(FIG_DIR, "miou_comparison.png"), "图 7.1 各配置验证集 mIoU 对比", 13.0)
-    add_p(doc, "从表 7.1 和图 7.1 可以看出，基线 U-Net（ResNet34 编码器 + CE）的 mIoU 为 %.4f；单独加入 CBAM 后 mIoU 变为 %.4f，"
+    add_p(doc, "从表 7-1 和图 7.1 可以看出，基线 U-Net（ResNet34 编码器 + CE）的 mIoU 为 %.4f；单独加入 CBAM 后 mIoU 变为 %.4f，"
                "单独加入 ASPP 后为 %.4f，同时加入两者（CE 损失）为 %.4f，再替换为 CE+Dice 联合损失后为 %.4f。"
                "在 20 epoch、单一种子的训练预算下，五种配置的差异集中在 ±0.01 以内：ASPP 取得最高 mIoU（较基线提高约 0.0058），"
                "CBAM 与两者组合未带来稳定提升，CE+Dice 相比同结构的 CE 有小幅提高（约 0.005）但仍略低于基线。"
