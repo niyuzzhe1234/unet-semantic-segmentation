@@ -170,13 +170,17 @@ def main():
         elif txt.startswith("关键词："):
             set_text(p, "关键词：语义分割；U-Net；CBAM注意力；ASPP；mIoU")
         elif "张三（队长）" in txt:
-            set_text(p, "姓    名    （请填写）   \t学    号      （请填写）   ")
+            set_text(p, "姓    名    王鸿基（队长）   \t学    号     202508170210   ")
         elif "李四" in txt:
-            set_text(p, "姓    名    （请填写）   \t学    号      （请填写）   ")
+            set_text(p, "姓    名    倪雨哲   \t学    号     202508170206   ")
         elif "王五" in txt:
-            set_text(p, "姓    名    （请填写）   \t学    号      （请填写）   ")
+            set_text(p, "")
         elif "大数据220?班" in txt:
-            set_text(p, "班    级   （请填写）   \t指导教师   （请填写）   ")
+            set_text(p, "班    级   大数据2502   \t指导教师   孙程   ")
+        elif "完成日期" in txt:
+            set_text(p, "课程成绩                  完成日期   2026年12月26日   ")
+        elif "（请填写）" in txt and "姓" in txt and "学" in txt:
+            pass
 
     # ---- remove template body after TOC ----
     body = doc.element.body
@@ -193,11 +197,10 @@ def main():
     # ===================== 1 绪论 =====================
     add_heading(doc, "1 绪论", 1, page_break=False)
     add_heading(doc, "1.1 小组成员及任务分配说明", 2)
-    add_p(doc, "小组成员：队长（姓名、学号请填写）、组员A（姓名、学号请填写）、组员B（姓名、学号请填写）。")
+    add_p(doc, "小组成员：王鸿基（队长，202508170210）、倪雨哲（202508170206）。")
     add_p(doc, "任务分配：")
-    add_p(doc, "（1）队长：负责项目整体方案设计、U-Net 及 CBAM/ASPP 模型改进、训练与评估脚本实现、实验统筹与结果分析。")
-    add_p(doc, "（2）组员A：负责 PASCAL VOC 2012 数据获取与格式转换、数据增强与加载器实现、项目仓库结构与文档维护。")
-    add_p(doc, "（3）组员B：负责可视化模块（Gradio 演示与实验图表）实现、报告文字整理与排版、复现实验核对。")
+    add_p(doc, "（1）王鸿基（队长）：负责项目整体方案设计、U-Net 及 CBAM/ASPP 模型改进、训练与评估脚本实现、实验统筹、结果分析与报告统稿。")
+    add_p(doc, "（2）倪雨哲：负责 PASCAL VOC 2012 数据获取与格式转换、数据增强与加载器实现、Gradio 演示与实验图表、项目仓库结构与文档维护。")
     add_p(doc, "代码仓库链接：" + REPO_URL)
     add_heading(doc, "1.2 项目背景与意义", 2)
     add_p(doc, "语义分割（Semantic Segmentation）是计算机视觉的重要任务，其目标是为图像中的每个像素分配一个类别标签，"
