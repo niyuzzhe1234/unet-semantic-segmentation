@@ -88,6 +88,22 @@ python app.py --checkpoint runs/full_cedice/best.pth
 
 训练默认：`--arch unet_resnet34`（ImageNet 预训练 ResNet34 编码器 U-Net）、AdamW（lr=1e-4，weight_decay=1e-4）、余弦退火 20 epochs、batch=16、输入 256×256、AMP 混合精度；每个 epoch 后在验证集上计算 mIoU 并保存 `best.pth`。如需从零训练标准 U-Net，可传 `--arch unet`（注意：VOC 上从零训练容易退化为全背景预测）。Windows 下如多进程 DataLoader 报错可加 `--num-workers 0`。
 
+## 预训练权重下载
+
+不想训练也可以直接体验：最佳权重已上传到 [Releases v1.0](https://github.com/niyuzzhe1234/unet-semantic-segmentation/releases/tag/v1.0)。
+
+| 文件 | 模型 | 验证集 mIoU | 放置路径 |
+|---|---|---|---|
+| `full_cedice_best.pth` | ResNet34-U-Net + CBAM + ASPP，CE+Dice | 0.6364 | `runs/full_cedice/best.pth` |
+| `aspp_best.pth` | ResNet34-U-Net + ASPP，CE（最高） | 0.6434 | `runs/aspp/best.pth` |
+
+```bash
+mkdir -p runs/full_cedice
+curl -L -o runs/full_cedice/best.pth \
+  https://github.com/niyuzzhe1234/unet-semantic-segmentation/releases/download/v1.0/full_cedice_best.pth
+python app.py --checkpoint runs/full_cedice/best.pth
+```
+
 ## 项目目录结构
 
 ```
