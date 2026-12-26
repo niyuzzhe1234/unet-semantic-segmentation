@@ -26,6 +26,9 @@ OUT_DOCX = os.path.join(PROJECT_ROOT, "report", "基于改进U-Net的多类别�
 EVAL_DIR = os.path.join(PROJECT_ROOT, "results", "eval")
 FIG_DIR = os.path.join(PROJECT_ROOT, "results", "figures")
 DATA_DIR = r"D:\AI\data\voc"
+RUNS_DIR = r"D:\AI\unet_runs\runs"
+if not os.path.isdir(RUNS_DIR):
+    RUNS_DIR = os.path.join(PROJECT_ROOT, "runs")
 REPO_URL = "https://github.com/niyuzzhe1234/unet-semantic-segmentation"
 
 TITLE = "基于改进U-Net的多类别语义分割系统设计与实现"
@@ -134,7 +137,7 @@ def main():
     evals = {n: load_eval(n) for n in RUN_NAMES}
     hist = {}
     for n in RUN_NAMES:
-        with open(os.path.join(PROJECT_ROOT, "runs", n, "history.csv"), encoding="utf-8") as f:
+        with open(os.path.join(RUNS_DIR, n, "history.csv"), encoding="utf-8") as f:
             rows = list(__import__("csv").DictReader(f))
         hist[n] = rows
     best_miou = {n: max(float(r["val_miou"]) for r in hist[n] if r["val_miou"] != "") for n in RUN_NAMES}
