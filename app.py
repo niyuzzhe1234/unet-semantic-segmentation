@@ -54,6 +54,8 @@ def main():
     parser.add_argument("--checkpoint", default=_find_default_checkpoint())
     parser.add_argument("--port", type=int, default=7860)
     parser.add_argument("--share", action="store_true")
+    parser.add_argument("--no-browser", action="store_true",
+                        help="不自动打开浏览器")
     args = parser.parse_args()
 
     if not args.checkpoint or not os.path.exists(args.checkpoint):
@@ -81,7 +83,7 @@ def main():
         flagging_mode="never",
     )
     demo.launch(server_name="127.0.0.1", server_port=args.port,
-                inbrowser=True, share=args.share)
+                inbrowser=not args.no_browser, share=args.share)
 
 
 if __name__ == "__main__":
