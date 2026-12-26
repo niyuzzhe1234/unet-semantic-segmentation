@@ -27,6 +27,9 @@ pip install -r requirements.txt
 
 依赖见 [requirements.txt](requirements.txt)。
 
+> 说明：本仓库**不包含数据集和训练权重**（PASCAL VOC parquet 共约 333MB，单个 `best.pth` 约 100MB，超出 GitHub 单文件 100MB 限制）。
+> 他人克隆后按下面步骤下载数据、训练即可复现全部结果；训练脚本会自动把权重保存到 `runs/<name>/best.pth` 供评估与 Gradio 演示使用。
+
 ## 数据准备
 
 1. 下载 PASCAL VOC 2012 segmentation 数据（本项目使用 HuggingFace 的 `nateraw/pascal-voc-2012` parquet，含 train/val 两个文件），放到 `data/voc_parquet/`：
