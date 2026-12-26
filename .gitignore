@@ -22,3 +22,5 @@ venv/
 
 # report build temp
 ~$*.docx
+report/preview/
+__pycache__/

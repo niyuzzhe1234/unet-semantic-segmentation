@@ -16,6 +16,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
 from docx.shared import Cm, Pt
 from PIL import Image
 
@@ -82,9 +83,11 @@ def set_text(par, text):
         par.add_run(text)
 
 
-def add_heading(doc, text, level):
+def add_heading(doc, text, level, page_break=True):
+    # 模板的 Heading 样式自带自动编号，去掉文字里的手写编号避免出现“1 1 绪论”
+    text = __import__("re").sub(r"^\d+(?:\.\d+)*\s+", "", text)
     p = doc.add_paragraph(text, style="Heading %d" % level)
-    if level == 1:
+    if level == 1 and page_break:
         p.paragraph_format.page_break_before = True
     return p
 
@@ -161,9 +164,19 @@ def main():
                 "场景下易退化为背景预测、多尺度上下文利用不足的问题，本文以 ImageNet 预训练的 ResNet34 作为编码器，"
                 "在解码器中引入 CBAM 通道—空间注意力模块，在瓶颈层引入 ASPP 多尺度空洞卷积模块，并采用交叉熵与 "
                 "Dice 联合损失缓解类别不平衡。系统包含数据预处理、模型训练、mIoU 评估和 Gradio 可视化演示四个模块，"
-                "代码已开源并保证可复现。实验结果表明，联合改进使验证集 mIoU 较基线有稳定提升。"))
+                "代码已开源并保证可复现。实验结果表明，在 20 个 epoch、单一种子的训练预算下，ASPP 模块使验证集 mIoU "
+                "较基线有小幅提升，而 CBAM 与 CE+Dice 的变化幅度有限，说明改进模块的收益与训练预算、数据规模密切相关，"
+                "仍需在更长训练与多种子实验中进一步验证。"))
         elif txt.startswith("关键词："):
             set_text(p, "关键词：语义分割；U-Net；CBAM注意力；ASPP；mIoU")
+        elif "张三（队长）" in txt:
+            set_text(p, "姓    名    （请填写）   \t学    号      （请填写）   ")
+        elif "李四" in txt:
+            set_text(p, "姓    名    （请填写）   \t学    号      （请填写）   ")
+        elif "王五" in txt:
+            set_text(p, "姓    名    （请填写）   \t学    号      （请填写）   ")
+        elif "大数据220?班" in txt:
+            set_text(p, "班    级   （请填写）   \t指导教师   （请填写）   ")
 
     # ---- remove template body after TOC ----
     body = doc.element.body
@@ -178,7 +191,7 @@ def main():
         t._element.getparent().remove(t._element)
 
     # ===================== 1 绪论 =====================
-    add_heading(doc, "1 绪论", 1)
+    add_heading(doc, "1 绪论", 1, page_break=False)
     add_heading(doc, "1.1 小组成员及任务分配说明", 2)
     add_p(doc, "小组成员：队长（姓名、学号请填写）、组员A（姓名、学号请填写）、组员B（姓名、学号请填写）。")
     add_p(doc, "任务分配：")
@@ -283,10 +296,12 @@ def main():
                "因此同一套界面可演示任意实验配置。")
     add_p(doc, "除了交互式演示，项目还设计了训练过程与结果的可视化。训练脚本在每个 epoch 记录学习率、训练损失、验证 mIoU、"
                "像素准确率和耗时；图 5.1 展示基线 U-Net 与不同改进配置的训练曲线，横轴为 epoch，纵轴分别为验证集 mIoU 和训练损失。"
-               "可以看到各模型 mIoU 随训练稳步上升，加入 CBAM 与 ASPP 后收敛更快、最终精度更高。")
+               "可以看到各模型 mIoU 随训练稳步上升，最终精度集中在 0.63~0.64 之间，其中 ASPP 配置略高；各改进模块的"
+               "收敛速度和最终精度差异有限，与后文的定量消融结果一致。")
     add_image(doc, os.path.join(FIG_DIR, "training_curves.png"), "图 5.1 各配置训练曲线对比", 15.5)
     add_p(doc, "图 5.2 给出完整模型的定性分割结果，从左到右依次为输入图像、真实标签、基线模型预测和完整模型预测。"
-               "基线模型在目标边界和小目标上存在较多误判，而完整模型对车辆、行人、道路等区域的轮廓刻画更完整，类别一致性更好。")
+               "可以看到两种配置在飞机、轮船、行人等目标上都得到了较完整的分割掩码；完整模型的区域更为平滑，"
+               "但在机翼等细长结构上仍有遗漏，两者的直观差异不大，这与定量指标中 0.01 以内的差距相符。")
     add_image(doc, os.path.join(FIG_DIR, "qualitative.png"), "图 5.2 基线模型与完整模型分割结果对比", 15.5)
     add_p(doc, "整体而言，可视化模块把“数据—训练—评估—演示”串联起来：训练曲线用于监控收敛，消融对比图用于分析改进效果，"
                "Gradio 界面用于实际体验，满足课程对系统演示与结果呈现的要求。")
@@ -345,9 +360,13 @@ def main():
               "表 7.1 消融实验结果（验证集）")
     add_image(doc, os.path.join(FIG_DIR, "miou_comparison.png"), "图 7.1 各配置验证集 mIoU 对比", 13.0)
     add_p(doc, "从表 7.1 和图 7.1 可以看出，基线 U-Net（ResNet34 编码器 + CE）的 mIoU 为 %.4f；单独加入 CBAM 后 mIoU 变为 %.4f，"
-               "单独加入 ASPP 后为 %.4f，同时加入两者（CE 损失）为 %.4f，再替换为 CE+Dice 联合损失后达到 %.4f。"
-               "CBAM 通过重标定通道与空间注意力，使模型更聚焦于前景目标区域；ASPP 借助空洞卷积扩大感受野，改善了大尺度目标"
-               "与多尺度混合场景的分割；CE+Dice 则缓解了类别不平衡。三者叠加取得最优效果，验证了各项改进的有效性。" % (
+               "单独加入 ASPP 后为 %.4f，同时加入两者（CE 损失）为 %.4f，再替换为 CE+Dice 联合损失后为 %.4f。"
+               "在 20 epoch、单一种子的训练预算下，五种配置的差异集中在 ±0.01 以内：ASPP 取得最高 mIoU（较基线提高约 0.0058），"
+               "CBAM 与两者组合未带来稳定提升，CE+Dice 相比同结构的 CE 有小幅提高（约 0.005）但仍略低于基线。"
+               "对此可能的解释是：ResNet34 预训练骨干已经提供了较强的多尺度语义特征，浅层注意力模块的边际收益有限；"
+               "VOC 训练集规模较小、训练轮数有限，随机波动可能掩盖小幅度改进；Dice 损失的优势通常需要在更长训练或"
+               "更不平衡的数据上才能充分体现。因此，本文的消融结果表明各改进模块的收益与训练预算、数据规模密切相关，"
+               "后续需要通过更长训练、多种子重复实验来进一步验证其稳定性。" % (
                    evals["baseline"]["miou"], evals["cbam"]["miou"], evals["aspp"]["miou"],
                    evals["full_ce"]["miou"], evals["full_cedice"]["miou"]))
     add_image(doc, os.path.join(FIG_DIR, "per_class_iou.png"), "图 7.2 完整模型逐类 IoU", 15.0)
@@ -390,13 +409,21 @@ def main():
                "编码器并加入 CBAM/ASPP/联合损失解决；（2）下载数据时原始 VOC 压缩包体积大、下载慢，改用 HuggingFace 的 parquet "
                "版本并自行转换掩码格式；（3）数据集掩码为 RGB 图像而非索引图，分析颜色分布后按 VOC 调色板建立颜色—类别映射；"
                "（4）环境问题（Python 3.14 与 CUDA 版 PyTorch 安装、依赖缺失）通过独立虚拟环境、CUDA 12.8 wheel 与本地缓存解决。")
-    add_p(doc, "对成果的评价：系统结构清晰、模块解耦、复现步骤完整，验证了注意力机制、多尺度上下文与联合损失对语义分割的"
-               "积极作用；但受限于数据规模、训练轮数与算力，模型精度仍有提升空间。未来可尝试更强的骨干网络（如 ResNet50/101、"
+    add_p(doc, "对成果的评价：系统结构清晰、模块解耦、复现步骤完整，实验显示 ASPP 多尺度上下文对验证集 mIoU 有小幅提升，"
+               "而 CBAM 与 CE+Dice 在当前训练预算下未表现出稳定增益，说明改进模块的效果与训练设置、数据规模密切相关；"
+               "受限于数据规模、训练轮数与算力，模型精度仍有提升空间。未来可尝试更强的骨干网络（如 ResNet50/101、"
                "Swin Transformer）、边界感知损失、测试时增强、知识蒸馏，以及在 Cityscapes、医学影像等更大规模数据集上验证方法的"
                "泛化能力，并进一步优化 Gradio 演示的交互体验与推理速度。")
 
     # ===================== 参考文献 =====================
-    add_heading(doc, "参考文献", 1)
+    ref_head = add_heading(doc, "参考文献", 1)
+    # 参考文献不参与章编号
+    _pPr = ref_head._p.get_or_add_pPr()
+    _numPr = OxmlElement("w:numPr")
+    _ilvl = OxmlElement("w:ilvl"); _ilvl.set(qn("w:val"), "0")
+    _numId = OxmlElement("w:numId"); _numId.set(qn("w:val"), "0")
+    _numPr.append(_ilvl); _numPr.append(_numId)
+    _pPr.append(_numPr)
     refs = [
         "Ronneberger O, Fischer P, Brox T. U-Net: Convolutional networks for biomedical image segmentation[C]//MICCAI. 2015: 234-241.",
         "Woo S, Park J, Lee J Y, et al. CBAM: Convolutional block attention module[C]//ECCV. 2018: 3-19.",

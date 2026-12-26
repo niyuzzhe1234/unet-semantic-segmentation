@@ -102,11 +102,40 @@ unet-seg/
 
 ## 实验结果
 
-（训练完成后填入：各配置最佳 mIoU、参数量、每类 IoU 与可视化图）
+PASCAL VOC 2012 验证集（1449 张），训练 20 epochs、输入 256×256、batch 16、AdamW lr=1e-4，
+编码器为 ImageNet 预训练 ResNet34（best checkpoint 的评估结果，见 `results/eval/*.json`）：
 
-## 可视化样例
+| 配置 | 编码器 | CBAM | ASPP | 损失 | mIoU | mIoU(不含背景) | 像素准确率 |
+|---|---|---|---|---|---|---|---|
+| Baseline U-Net | ResNet34 | 否 | 否 | CE | 0.6376 | 0.6236 | 0.9140 |
+| +CBAM | ResNet34 | 是 | 否 | CE | 0.6325 | 0.6182 | 0.9137 |
+| +ASPP | ResNet34 | 否 | 是 | CE | **0.6434** | **0.6296** | **0.9149** |
+| +CBAM+ASPP | ResNet34 | 是 | 是 | CE | 0.6313 | 0.6169 | 0.9113 |
+| +CBAM+ASPP+CE+Dice | ResNet34 | 是 | 是 | CE+Dice | 0.6364 | 0.6225 | 0.9111 |
 
-（训练完成后放 `results/figures/qualitative.png` 等图片）
+结论：在 20 epoch、单一种子的训练预算下各配置差异在 ±0.01 以内，ASPP 取得最高 mIoU；
+CBAM 与 CE+Dice 未带来稳定提升，说明改进模块的收益受训练预算与数据规模影响，后续可通过更长训练与多种子实验验证。
+
+> 备注：从零训练标准 U-Net 时，由于 VOC 类别不平衡（背景约 70%），模型会退化为几乎全部预测背景（mIoU≈0.035）。
+> 因此本项目的最终配置统一使用 ImageNet 预训练 ResNet34 编码器。`src/models/unet.py` 仍保留标准 U-Net 实现供对照。
+
+## 结果图表
+
+| 文件 | 说明 |
+|---|---|
+| `results/figures/architecture.png` | 改进 U-Net 总体架构图 |
+| `results/figures/training_curves.png` | 5 组配置训练曲线（mIoU / loss） |
+| `results/figures/miou_comparison.png` | mIoU 对比柱状图 |
+| `results/figures/per_class_iou.png` | 完整模型逐类 IoU |
+| `results/figures/confusion_matrix.png` | 完整模型归一化混淆矩阵 |
+| `results/figures/class_distribution.png` | VOC 训练集类别像素分布 |
+| `results/figures/qualitative.png` | 基线 vs 完整模型定性分割对比 |
+
+## 实验报告
+
+- Word：`report/基于改进U-Net的多类别语义分割系统_实验报告.docx`
+- PDF：`report/基于改进U-Net的多类别语义分割系统_实验报告.pdf`
+- 报告按课程模板撰写，含第八章“大模型使用情况说明”与附录核心代码。
 
 ## 大模型使用说明
 
