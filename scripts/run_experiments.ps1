@@ -19,6 +19,12 @@ $configs = @(
 
 foreach ($c in $configs) {
     $out = "runs\$($c.Name)"
+    $hist = Join-Path $out 'history.csv'
+    if ((Test-Path -LiteralPath $hist) -and ((Get-Content -LiteralPath $hist).Count - 1 -ge $epochs)) {
+        "=== SKIP $($c.Name) (already $epochs epochs) ==="
+        continue
+    }
+    if (Test-Path -LiteralPath $out) { Remove-Item -LiteralPath $out -Recurse -Force }
     New-Item -ItemType Directory -Force -Path $out | Out-Null
     $log = Join-Path $out 'train.log'
     "=== START $($c.Name) $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') ===" | Set-Content -LiteralPath $log -Encoding utf8
