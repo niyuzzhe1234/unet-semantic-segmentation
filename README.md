@@ -29,7 +29,18 @@ pip install -r requirements.txt
 
 ## 数据准备
 
-1. 下载 PASCAL VOC 2012 segmentation 数据（本项目使用 HuggingFace 的 `nateraw/pascal-voc-2012` parquet，含 train/val 两个文件）：
+1. 下载 PASCAL VOC 2012 segmentation 数据（本项目使用 HuggingFace 的 `nateraw/pascal-voc-2012` parquet，含 train/val 两个文件），放到 `data/voc_parquet/`：
+
+```bash
+mkdir -p data/voc_parquet
+curl -L -o data/voc_parquet/train-00000-of-00001.parquet \
+  https://huggingface.co/datasets/nateraw/pascal-voc-2012/resolve/main/data/train-00000-of-00001.parquet
+curl -L -o data/voc_parquet/val-00000-of-00001.parquet \
+  https://huggingface.co/datasets/nateraw/pascal-voc-2012/resolve/main/data/val-00000-of-00001.parquet
+# 国内可把 huggingface.co 换成 hf-mirror.com
+```
+
+2. 转换为图像/掩码目录：
 
 ```bash
 python src/extract_voc.py --parquet-dir data/voc_parquet --out-dir data/voc
@@ -72,7 +83,7 @@ python -m src.evaluate --data-dir data/voc --checkpoint runs/full_cedice/best.pt
 python app.py --checkpoint runs/full_cedice/best.pth
 ```
 
-训练默认：AdamW（lr=1e-3，weight_decay=1e-4）、余弦退火、batch=8、输入 256×256、AMP 混合精度；每个 epoch 后在验证集上计算 mIoU 并保存 `best.pth`。Windows 下如多进程 DataLoader 报错可加 `--num-workers 0`。
+训练默认：`--arch unet_resnet34`（ImageNet 预训练 ResNet34 编码器 U-Net）、AdamW（lr=1e-4，weight_decay=1e-4）、余弦退火 20 epochs、batch=16、输入 256×256、AMP 混合精度；每个 epoch 后在验证集上计算 mIoU 并保存 `best.pth`。如需从零训练标准 U-Net，可传 `--arch unet`（注意：VOC 上从零训练容易退化为全背景预测）。Windows 下如多进程 DataLoader 报错可加 `--num-workers 0`。
 
 ## 项目目录结构
 
@@ -84,10 +95,11 @@ unet-seg/
 ├── LICENSE
 ├── src/
 │   ├── dataset.py          # VOC 数据集、增强、调色板/配色
-│   ├── loss.py             # 交叉熵 / Dice / CE+Dice
+│   ├── losses.py           # 交叉熵 / Dice / CE+Dice
 │   ├── metrics.py          # 混淆矩阵、Per-class IoU、mIoU
 │   ├── models/
-│   │   ├── unet.py         # U-Net（可开关 CBAM / ASPP）
+│   │   ├── unet.py         # 标准 U-Net（可开关 CBAM / ASPP）
+│   │   ├── unet_resnet.py  # ResNet34 编码器改进 U-Net
 │   │   ├── cbam.py         # CBAM 注意力模块
 │   │   └── aspp.py         # ASPP 多尺度上下文模块
 │   ├── train.py            # 训练脚本
@@ -95,7 +107,10 @@ unet-seg/
 │   └── extract_voc.py      # parquet -> images/masks
 ├── scripts/
 │   ├── run_experiments.ps1 # 一键跑 5 组消融实验
-│   └── make_figures.py     # 实验结果图、对比图、架构图
+│   ├── evaluate_all.ps1    # 评估全部权重并导出 JSON
+│   ├── make_figures.py     # 实验结果图、对比图、架构图
+│   └── export_pdf.ps1      # Word 导出 PDF
+├── report/                 # 课程实验报告（Word / PDF）与生成脚本
 ├── results/                # 评估 JSON、图表、可视化结果
 └── runs/                   # 训练日志与权重（不提交）
 ```
@@ -130,6 +145,14 @@ CBAM 与 CE+Dice 未带来稳定提升，说明改进模块的收益受训练预
 | `results/figures/confusion_matrix.png` | 完整模型归一化混淆矩阵 |
 | `results/figures/class_distribution.png` | VOC 训练集类别像素分布 |
 | `results/figures/qualitative.png` | 基线 vs 完整模型定性分割对比 |
+
+### 结果样例展示
+
+![定性分割对比](results/figures/qualitative.png)
+
+![mIoU 对比](results/figures/miou_comparison.png)
+
+![训练曲线](results/figures/training_curves.png)
 
 ## 实验报告
 
