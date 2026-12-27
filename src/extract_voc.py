@@ -74,8 +74,8 @@ def extract_split(parquet_path: str, out_dir: str, split: str):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--parquet-dir", default=r"D:\AI\data\voc_parquet")
-    parser.add_argument("--out-dir", default=r"D:\AI\data\voc")
+    parser.add_argument("--parquet-dir", default="data/voc_parquet")
+    parser.add_argument("--out-dir", default="data/voc")
     args = parser.parse_args()
 
     for split, fname in (("train", "train-00000-of-00001.parquet"),
