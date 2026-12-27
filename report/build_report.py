@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Build the course report DOCX from the template, filling in our project content.
 
-Run:  D:\\AI\\venvs\\seg\\Scripts\\python.exe report/build_report.py
+Run:  python report/build_report.py
 """
 import glob
 import json
@@ -21,14 +21,14 @@ from docx.shared import Cm, Pt
 from PIL import Image
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TEMPLATE = r"C:\Users\WHJ20\Downloads\人工智能课程报告模板.docx"
+TEMPLATE = os.environ.get("REPORT_TEMPLATE",
+                          os.path.join(PROJECT_ROOT, "report", "模板.docx"))
 OUT_DOCX = os.path.join(PROJECT_ROOT, "report", "基于改进U-Net的多类别语义分割系统_实验报告.docx")
 EVAL_DIR = os.path.join(PROJECT_ROOT, "results", "eval")
 FIG_DIR = os.path.join(PROJECT_ROOT, "results", "figures")
-DATA_DIR = r"D:\AI\data\voc"
-RUNS_DIR = r"D:\AI\unet_runs\runs"
-if not os.path.isdir(RUNS_DIR):
-    RUNS_DIR = os.path.join(PROJECT_ROOT, "runs")
+DATA_DIR = os.environ.get("UNET_DATA_DIR", os.path.join(PROJECT_ROOT, "data", "voc"))
+HISTORY_DIR = os.environ.get("UNET_HISTORY_DIR",
+                             os.path.join(PROJECT_ROOT, "results", "history"))
 REPO_URL = "https://github.com/niyuzzhe1234/unet-semantic-segmentation"
 
 TITLE = "基于改进U-Net的多类别语义分割系统设计与实现"
@@ -137,7 +137,7 @@ def main():
     evals = {n: load_eval(n) for n in RUN_NAMES}
     hist = {}
     for n in RUN_NAMES:
-        with open(os.path.join(RUNS_DIR, n, "history.csv"), encoding="utf-8") as f:
+        with open(os.path.join(HISTORY_DIR, n + ".csv"), encoding="utf-8") as f:
             rows = list(__import__("csv").DictReader(f))
         hist[n] = rows
     best_miou = {n: max(float(r["val_miou"]) for r in hist[n] if r["val_miou"] != "") for n in RUN_NAMES}
@@ -277,7 +277,8 @@ def main():
     add_image(doc, os.path.join(FIG_DIR, "architecture.png"), "图 4.1 改进 U-Net 总体架构图", 15.5)
     add_p(doc, "从数据流角度看，一张 3×256×256 的图像首先经过 ResNet34 的 stem 与四个残差阶段，分别得到 1/4、1/8、1/16、1/32 分辨率"
                "的特征图；瓶颈处的 ASPP 对 1/32 特征做多尺度融合；解码器自底向上依次与 1/16、1/8、1/4 以及 1/2 的跳跃特征拼接，"
-               "每个拼接块后接两次 3×3 卷积与可选 CBAM；最后在 1/4 分辨率上输出 21 个通道并双线性插值回原图尺寸。")
+               "每个拼接块后接两次 3×3 卷积与可选 CBAM；最后在 1/2 分辨率上经 1×1 卷积输出 21 个通道，"
+               "再双线性插值回原图尺寸。")
     add_heading(doc, "4.2 项目功能模块", 2)
     add_p(doc, "（1）数据模块（src/dataset.py、src/extract_voc.py）：负责数据转换、读取、数据增强、归一化以及类别配色可视化。")
     add_p(doc, "（2）模型模块（src/models/）：unet.py 实现标准 U-Net 基线；unet_resnet.py 实现 ResNet34 编码器改进版；"
@@ -351,7 +352,7 @@ def main():
     add_p(doc, "（四）改进点 3：CE+Dice 联合损失。交叉熵 L_CE = -1/N Σ log p_i(y_i)，Dice 损失 L_Dice = 1 - (1/C)Σ_c "
                "(2·Σ p_ic·y_ic + 1)/(Σ p_ic + Σ y_ic + 1)，其中 p 为 softmax 概率，y 为 one-hot 标签，忽略 255 像素；"
                "联合损失 L = 0.5·L_CE + 0.5·L_Dice。Dice 直接优化区域重叠，能缓解前景类样本少导致的“背景塌缩”。")
-    add_p(doc, "（五）训练配置。优化器为 AdamW，初始学习率 1e-3，权重衰减 1e-4，余弦退火 20 个 epoch；"
+    add_p(doc, "（五）训练配置。优化器为 AdamW，初始学习率 1e-4，权重衰减 1e-4，余弦退火 20 个 epoch；"
                "batch size 16，输入尺寸 256×256，AMP 混合精度；每个 epoch 在验证集（1449 张）上计算指标，并保存 mIoU 最高的权重。"
                "统一随机种子为 42，5 组实验除模型配置外其余超参数完全一致，保证对比公平。")
     add_p(doc, "（六）实验结果。表 7-1 汇总了 5 组消融实验在验证集上的结果，图 7.1 为 mIoU 对比柱状图，图 7.2 为完整模型的逐类 IoU，"
@@ -380,8 +381,11 @@ def main():
                "椅子等）上 IoU 偏低，这与前文类别分布统计相符：小类别样本少且边界难以准确预测。混淆矩阵（图 7.3）进一步表明，"
                "主要混淆发生在语义相近或空间相邻的类别之间（如背景与物体边界、建筑与墙体等），对角线上大部分像素被正确分类。")
     add_image(doc, os.path.join(FIG_DIR, "confusion_matrix.png"), "图 7.3 完整模型归一化混淆矩阵", 13.5)
-    add_p(doc, "（七）分析。综合消融结果与可视化结果，本文的改进方案在相同训练预算下取得了比基线更高的 mIoU，且模块均为"
-               "通用组件，可进一步扩展到其他分割骨干网络。需要指出的是，受课程计算资源与时间限制，本文未进行大规模超参数搜索，"
+    add_p(doc, "（七）分析。综合消融结果与可视化结果，单独加入 ASPP 的配置取得了最高的验证集 mIoU（0.6434，较基线高约 0.0058），"
+               "但加入 CBAM 的完整模型（0.6364）并未超过基线（0.6376），CBAM 与两者组合在本次实验中未表现出稳定增益。"
+               "这说明在预训练骨干较强、训练轮数有限（20 epoch、单一种子）的条件下，这些改进模块的收益有限，"
+               "消融差异可能部分来自随机波动，不能据此断言改进方案整体优于基线。"
+               "这些模块均为通用组件，可进一步扩展到其他分割骨干网络；受课程计算资源与时间限制，本文未进行大规模超参数搜索，"
                "训练轮数也有限，因此绝对精度仍有提升空间；后续可通过更长训练、更强的数据增强、测试时增强、多种子平均等策略进一步提升。")
 
     # ===================== 8 大模型使用说明 =====================

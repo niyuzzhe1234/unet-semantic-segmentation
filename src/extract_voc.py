@@ -1,7 +1,7 @@
 """Extract PASCAL VOC 2012 parquet splits into images/ and masks/ folders.
 
 Usage:
-    python src/extract_voc.py --parquet-dir D:/AI/data/voc_parquet --out-dir D:/AI/data/voc
+    python src/extract_voc.py --parquet-dir data/voc_parquet --out-dir data/voc
 """
 import argparse
 import io

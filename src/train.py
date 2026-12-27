@@ -26,10 +26,10 @@ def set_seed(seed: int):
 
 def main():
     parser = argparse.ArgumentParser(description="Train U-Net variants on VOC 2012")
-    parser.add_argument("--data-dir", default=r"D:\AI\data\voc")
+    parser.add_argument("--data-dir", default="data/voc")
     parser.add_argument("--out-dir", required=True)
-    parser.add_argument("--epochs", type=int, default=30)
-    parser.add_argument("--batch-size", type=int, default=8)
+    parser.add_argument("--epochs", type=int, default=20)
+    parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--size", type=int, default=256)
     parser.add_argument("--lr", type=float, default=1e-4)
     parser.add_argument("--weight-decay", type=float, default=1e-4)

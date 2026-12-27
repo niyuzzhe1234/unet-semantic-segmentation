@@ -24,3 +24,5 @@ venv/
 ~$*.docx
 report/preview/
 __pycache__/
+
+defense/

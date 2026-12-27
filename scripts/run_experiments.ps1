@@ -1,13 +1,17 @@
 # Run the full ablation study sequentially and log each run.
+# Optional environment overrides: UNET_PY (python path), UNET_DATA_DIR (VOC data dir).
 $ErrorActionPreference = 'Continue'
-$vpy = 'D:\AI\venvs\seg\Scripts\python.exe'
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
-$data = 'D:\AI\data\voc'
+$vpy = $env:UNET_PY
+if (-not $vpy) {
+    if (Test-Path '.venv\Scripts\python.exe') { $vpy = '.venv\Scripts\python.exe' } else { $vpy = 'python' }
+}
+$data = $env:UNET_DATA_DIR
+if (-not $data) { $data = 'data/voc' }
 $epochs = 20
 $size = 256
 $batch = 16
-$env:TORCH_HOME = 'D:\AI\torch_cache'
 
 $configs = @(
     @{ Name = 'baseline';      Args = @() },

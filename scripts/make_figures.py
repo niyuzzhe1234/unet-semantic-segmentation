@@ -23,10 +23,18 @@ from src.dataset import VOC_CLASSES, VOCSegDataset, colorize_mask
 from src.evaluate import load_checkpoint, validate
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RUNS_DIR = os.path.join(PROJECT_ROOT, "runs")
+RUNS_DIR = os.environ.get("UNET_RUNS_DIR", os.path.join(PROJECT_ROOT, "runs"))
 EVAL_DIR = os.path.join(PROJECT_ROOT, "results", "eval")
 FIG_DIR = os.path.join(PROJECT_ROOT, "results", "figures")
-DATA_DIR = r"D:\AI\data\voc"
+DATA_DIR = os.environ.get("UNET_DATA_DIR", os.path.join(PROJECT_ROOT, "data", "voc"))
+HISTORY_DIR = os.environ.get("UNET_HISTORY_DIR", os.path.join(PROJECT_ROOT, "results", "history"))
+
+
+def history_path(name):
+    p = os.path.join(RUNS_DIR, name, "history.csv")
+    if not os.path.exists(p):
+        p = os.path.join(HISTORY_DIR, name + ".csv")
+    return p
 
 DISPLAY_NAMES = {
     "baseline": "Baseline U-Net",
@@ -46,10 +54,10 @@ def read_history(path):
 
 
 def plot_training_curves():
-    names = [d for d in DISPLAY_NAMES if os.path.exists(os.path.join(RUNS_DIR, d, "history.csv"))]
+    names = [d for d in DISPLAY_NAMES if os.path.exists(history_path(d))]
     fig, axes = plt.subplots(1, 2, figsize=(13, 4.5))
     for name in names:
-        rows = read_history(os.path.join(RUNS_DIR, name, "history.csv"))
+        rows = read_history(history_path(name))
         ep = [int(r["epoch"]) for r in rows if r["val_miou"] != ""]
         miou = [float(r["val_miou"]) for r in rows if r["val_miou"] != ""]
         eps = [int(r["epoch"]) for r in rows]
@@ -191,56 +199,73 @@ def plot_qualitative(run="full_cedice", baseline="baseline", n=3):
 
 
 def plot_architecture():
-    fig, ax = plt.subplots(figsize=(14, 6.2))
-    ax.set_xlim(0, 14)
-    ax.set_ylim(0, 6)
+    """Draw the ResNet34-U-Net structure that matches src/models/unet_resnet.py."""
+    fig, ax = plt.subplots(figsize=(16, 7.2))
+    ax.set_xlim(0, 20)
+    ax.set_ylim(0, 9)
     ax.axis("off")
 
     def box(x, y, w, h, text, color):
         ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.04,rounding_size=0.1",
                                     facecolor=color, edgecolor="#333333", linewidth=1))
-        ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", fontsize=8)
+        ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", fontsize=8.5, linespacing=1.25)
 
-    def arrow(x1, y1, x2, y2, style="-|>", ls="-"):
-        ax.add_patch(FancyArrowPatch((x1, y1), (x2, y2), arrowstyle=style,
+    def arrow(x1, y1, x2, y2, ls="-"):
+        ax.add_patch(FancyArrowPatch((x1, y1), (x2, y2), arrowstyle="-|>",
                                      mutation_scale=10, linestyle=ls, color="#444444"))
 
     enc_color, dec_color, extra = "#dae8fc", "#d5e8d4", "#ffe6cc"
-    # encoder boxes
-    enc = [("3×256×256", 0.3), ("64", 1.9), ("128", 3.2), ("256", 4.5), ("512", 5.8)]
-    for i, (txt, x) in enumerate(enc):
-        box(x, 2.4, 1.2, 1.2, ("Input\n" if i == 0 else f"Enc{i}\n") + txt, enc_color)
-    # bottleneck
-    box(7.1, 2.4, 1.5, 1.2, "1024\nASPP", extra)
-    ax.text(7.85, 2.15, "CBAM in every block", ha="center", fontsize=8, color="#b45f06")
-    # decoder boxes
-    dec = [("512", 8.95), ("256", 10.1), ("128", 11.25), ("64", 12.4)]
-    for i, (txt, x) in enumerate(dec):
-        box(x, 2.4, 1.1, 1.2, f"Dec{i + 1}\n{txt}", dec_color)
-    box(13.55, 2.4, 0.4, 1.2, "", enc_color)
-    # arrows main path
-    xs = [1.5, 3.1, 4.4, 5.7, 7.0, 8.6, 8.95, 10.1, 11.25, 12.4, 13.5]
-    # connect encoder sequentially
-    arrow(1.5, 3.0, 1.9, 3.0)
-    arrow(3.1, 3.0, 3.2, 3.0)
-    arrow(4.4, 3.0, 4.5, 3.0)
-    arrow(5.7, 3.0, 5.8, 3.0)
-    arrow(7.0, 3.0, 7.1, 3.0)
-    arrow(8.6, 3.0, 8.95, 3.0)
-    arrow(10.05, 3.0, 10.1, 3.0)
-    arrow(11.2, 3.0, 11.25, 3.0)
-    arrow(12.35, 3.0, 12.4, 3.0)
-    arrow(13.5, 3.0, 13.55, 3.0)
-    # skip connections
-    for (x_enc, x_dec) in [(5.8, 10.1), (4.5, 11.25), (3.2, 12.4)]:
-        ax.add_patch(FancyArrowPatch((x_enc + 0.6, 3.6), (x_dec + 0.55, 3.6),
+    # encoder row (top)
+    ey = 5.4
+    box(0.2, ey, 1.4, 1.3, "Input\n3×256×256", enc_color)
+    box(1.9, ey, 1.7, 1.3, "Stem\n64, 1/2", enc_color)
+    box(3.9, ey, 1.7, 1.3, "layer1\n64, 1/4", enc_color)
+    box(5.9, ey, 1.7, 1.3, "layer2\n128, 1/8", enc_color)
+    box(7.9, ey, 1.7, 1.3, "layer3\n256, 1/16", enc_color)
+    box(9.9, ey, 1.7, 1.3, "layer4\n512, 1/32", enc_color)
+    ax.text(10.75, ey + 1.42, "ResNet34 encoder (ImageNet pretrained)", ha="center", fontsize=9,
+            color="#1f4e79")
+    # ASPP at bottleneck
+    box(12.0, ey, 1.9, 1.3, "ASPP\n512→256, 1/32\n(optional)", extra)
+    # decoder row (bottom)
+    dy = 2.4
+    box(12.0, dy, 1.7, 1.3, "Dec1\n256, 1/16", dec_color)
+    box(9.9, dy, 1.7, 1.3, "Dec2\n128, 1/8", dec_color)
+    box(7.9, dy, 1.7, 1.3, "Dec3\n64, 1/4", dec_color)
+    box(5.9, dy, 1.7, 1.3, "Dec4\n64, 1/2", dec_color)
+    box(3.9, dy, 1.7, 1.3, "Head 1×1\n→ 21, 1/2", extra)
+    box(1.6, dy, 1.9, 1.3, "Upsample ×2\n→ 256×256\n21 classes", enc_color)
+
+    # encoder flow: top row left -> right
+    arrow(1.6, ey + 0.65, 1.9, ey + 0.65)
+    arrow(3.6, ey + 0.65, 3.9, ey + 0.65)
+    arrow(5.6, ey + 0.65, 5.9, ey + 0.65)
+    arrow(7.6, ey + 0.65, 7.9, ey + 0.65)
+    arrow(9.6, ey + 0.65, 9.9, ey + 0.65)
+    arrow(11.6, ey + 0.65, 12.0, ey + 0.65)
+    # ASPP -> Dec1
+    arrow(12.95, ey, 12.95, dy + 1.3)
+    # decoder flow: right -> left
+    arrow(12.0, dy + 0.65, 11.6, dy + 0.65)
+    arrow(9.9, dy + 0.65, 9.6, dy + 0.65)
+    arrow(7.9, dy + 0.65, 7.6, dy + 0.65)
+    arrow(5.9, dy + 0.65, 5.6, dy + 0.65)
+    arrow(3.9, dy + 0.65, 3.5, dy + 0.65)
+
+    # skip connections: layer3->Dec1, layer2->Dec2, layer1->Dec3, Stem->Dec4
+    skips = [(8.75, 12.85), (6.75, 10.75), (4.75, 8.75), (2.75, 6.75)]
+    for x_enc, x_dec in skips:
+        ax.add_patch(FancyArrowPatch((x_enc, ey - 0.05), (x_dec, dy + 1.35),
                                      arrowstyle="-|>", mutation_scale=10,
                                      linestyle="--", color="#888888",
-                                     connectionstyle="arc3,rad=-0.25"))
-    ax.text(7.0, 5.2, "Improved U-Net: CBAM attention + ASPP multi-scale context + CE/Dice loss",
-            ha="center", fontsize=11, weight="bold")
-    ax.text(7.0, 1.5, "Output: 21 classes (VOC 2012 incl. background), 256×256 input",
-            ha="center", fontsize=9)
+                                     connectionstyle="arc3,rad=-0.15"))
+    # annotations
+    ax.text(10.0, 8.35, "Improved U-Net: ResNet34 encoder + CBAM decoder + ASPP bottleneck + CE/Dice loss",
+            ha="center", fontsize=11.5, weight="bold")
+    ax.text(10.0, 4.35, "DecoderBlock: Upsample → concat skip → 2×(Conv3×3+BN+ReLU) → optional CBAM",
+            ha="center", fontsize=9, color="#333333")
+    ax.text(10.0, 1.55, "Loss: 0.5·CE + 0.5·Dice (ignore index 255)",
+            ha="center", fontsize=9, color="#333333")
     plt.tight_layout()
     out = os.path.join(FIG_DIR, "architecture.png")
     plt.savefig(out, dpi=200, bbox_inches="tight")

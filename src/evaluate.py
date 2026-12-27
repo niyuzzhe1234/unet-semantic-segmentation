@@ -54,7 +54,7 @@ def load_checkpoint(path: str, device: str = "cuda"):
 
 def main():
     parser = argparse.ArgumentParser(description="Evaluate a segmentation checkpoint")
-    parser.add_argument("--data-dir", default=r"D:\AI\data\voc")
+    parser.add_argument("--data-dir", default="data/voc")
     parser.add_argument("--checkpoint", required=True)
     parser.add_argument("--split", default="val", choices=["train", "val"])
     parser.add_argument("--batch-size", type=int, default=8)
